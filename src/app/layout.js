@@ -59,6 +59,19 @@ export const metadata = {
   },
 };
 
+const personJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: "Louis Deng",
+  url: "https://aeilot.top/",
+  description: "A Computer Science student and an indie developer.",
+  sameAs: [
+    "https://github.com/aeilot",
+    "https://x.com/aeilot",
+    "https://www.instagram.com/aeilotd/",
+  ],
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
@@ -66,6 +79,10 @@ export default function RootLayout({ children }) {
         <link
           href="https://cdn.jsdelivr.net/npm/remixicon@4.9.1/fonts/remixicon.css"
           rel="stylesheet"
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
         />
       </head>
 

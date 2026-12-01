@@ -1,0 +1,29 @@
+# Louis Deng
+
+> A Computer Science student and an indie developer. I build tools for reading, learning, and everyday life, and I'm exploring AI Infra and MLSys Research.
+
+Home page: https://aeilot.top/
+
+My work spans iOS and macOS apps (Swift/SwiftUI), web products, and Android. Alongside app development, I'm exploring GPU programming with CUDA C and Triton. I write in Chinese and English, and I'm learning French.
+
+## Work
+
+- [Evolution Studio](https://studio.aeilot.top/): My studio & project page.
+- [Soul Link](https://soullink.aeilot.top/): Your personal AI emotional companion.
+- [How To Use Search Engines](https://se-tips.aeilot.top/): A tutorial to search engines.
+- [HSEFZ Club Yearbook](https://hsefz.aeilot.top/): The yearbook of No 2 High School of East China Normal University.
+
+## Writing
+
+- [Blog](https://blog.aeilot.top/): My blog.
+- [文集 Wenji](https://wenji.aeilot.top/): My Chinese blog.
+- [RECAP 年终总结](https://recap.aeilot.top/): Recap of my years.
+- [Xlog Blog](https://xlog.aeilot.top/): My blog running on the blockchain.
+- [Live Blog](https://live.aeilot.top/): My live blog.
+
+## Contact
+
+- Email: louisaeilotd@gmail.com
+- GitHub: https://github.com/aeilot
+- X: https://x.com/aeilot
+- Instagram: https://www.instagram.com/aeilotd/
