@@ -1,91 +1,113 @@
 'use client';
 
-import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styles from './SnowEffect.module.css';
 
-export default function SnowEffect() {
-  const [isDecember, setIsDecember] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(false);
-  const resizeTimeoutRef = useRef(null);
+const SNOWFLAKE_COUNT = 50;
+const SPRITE_SIZE = 48;
 
-  // Check if device is mobile
-  const checkMobile = useCallback(() => {
-    const userAgent = (navigator.userAgent || navigator.vendor || (typeof window !== 'undefined' && window.opera) || '').toLowerCase();
-    const mobileRegex = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i;
-    return mobileRegex.test(userAgent) || window.innerWidth <= 768;
+export default function SnowEffect() {
+  const canvasRef = useRef(null);
+  const [enabled, setEnabled] = useState(false);
+
+  useEffect(() => {
+    if (new Date().getMonth() !== 11) return;
+
+    const darkMode = window.matchMedia('(prefers-color-scheme: dark)');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const desktop = window.matchMedia('(min-width: 769px)');
+    const isMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(navigator.userAgent);
+    const updateEnabled = () => {
+      setEnabled(!isMobile && desktop.matches && darkMode.matches && !reducedMotion.matches);
+    };
+    const queries = [darkMode, reducedMotion, desktop];
+
+    updateEnabled();
+    queries.forEach((query) => query.addEventListener('change', updateEnabled));
+    return () => {
+      queries.forEach((query) => query.removeEventListener('change', updateEnabled));
+    };
   }, []);
 
   useEffect(() => {
-    const currentMonth = new Date().getMonth();
-    // December is month 11 (0-indexed)
-    setIsDecember(currentMonth === 11);
+    if (!enabled) return;
 
-    setIsMobile(checkMobile());
+    const canvas = canvasRef.current;
+    const context = canvas.getContext('2d');
+    if (!context) return;
 
-    // Check if dark mode is enabled
-    const darkModeQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    setIsDarkMode(darkModeQuery.matches);
+    // Rasterize the blurred glyph once; animation frames only copy this sprite.
+    const sprite = document.createElement('canvas');
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    sprite.width = sprite.height = SPRITE_SIZE * pixelRatio;
+    const spriteContext = sprite.getContext('2d');
+    if (!spriteContext) return;
+    spriteContext.scale(pixelRatio, pixelRatio);
+    spriteContext.font = '24px sans-serif';
+    spriteContext.textAlign = 'center';
+    spriteContext.textBaseline = 'middle';
+    spriteContext.fillStyle = '#fff';
+    spriteContext.filter = 'blur(2px)';
+    spriteContext.fillText('❄', SPRITE_SIZE / 2, SPRITE_SIZE / 2);
 
-    const handleDarkModeChange = (e) => {
-      setIsDarkMode(e.matches);
-    };
-
-    // Debounced resize handler to improve performance
-    const handleResize = () => {
-      if (resizeTimeoutRef.current) {
-        clearTimeout(resizeTimeoutRef.current);
-      }
-      resizeTimeoutRef.current = setTimeout(() => {
-        setIsMobile(checkMobile());
-      }, 150);
-    };
-
-    darkModeQuery.addEventListener('change', handleDarkModeChange);
-    window.addEventListener('resize', handleResize);
-    return () => {
-      darkModeQuery.removeEventListener('change', handleDarkModeChange);
-      if (resizeTimeoutRef.current) {
-        clearTimeout(resizeTimeoutRef.current);
-      }
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [checkMobile]);
-
-  // Memoize snowflake properties so they don't change on every render
-  const snowflakes = useMemo(() => {
-    return Array.from({ length: 50 }, (_, i) => ({
-      id: i,
-      left: `${Math.random() * 100}%`,
-      animationDuration: `${Math.random() * 5 + 5}s`,
-      animationDelay: `${Math.random() * 5}s`,
-      opacity: Math.random() * 0.6 + 0.4,
-      fontSize: `${Math.random() * 10 + 10}px`,
+    const snowflakes = Array.from({ length: SNOWFLAKE_COUNT }, () => ({
+      x: Math.random(),
+      duration: 5000 + Math.random() * 5000,
+      delay: Math.random() * 5000,
+      opacity: 0.4 + Math.random() * 0.6,
+      size: 10 + Math.random() * 10,
     }));
-  }, []);
+    let width = 0;
+    let height = 0;
+    let frameId;
+    let elapsed = 0;
+    let lastTime = null;
 
-  // Don't show snow effect on mobile devices or in light mode
-  if (!isDecember || isMobile || !isDarkMode) {
-    return null;
-  }
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    };
 
-  return (
-    <div className={styles.snowContainer}>
-      {snowflakes.map((flake) => (
-        <div
-          key={flake.id}
-          className={styles.snowflake}
-          style={{
-            left: flake.left,
-            animationDuration: flake.animationDuration,
-            animationDelay: flake.animationDelay,
-            opacity: flake.opacity,
-            fontSize: flake.fontSize,
-          }}
-        >
-          ❄
-        </div>
-      ))}
-    </div>
-  );
+    const draw = (time) => {
+      if (lastTime !== null) elapsed += Math.min(time - lastTime, 100);
+      lastTime = time;
+      context.clearRect(0, 0, width, height);
+
+      for (const flake of snowflakes) {
+        if (elapsed < flake.delay) continue;
+        const progress = ((elapsed - flake.delay) % flake.duration) / flake.duration;
+        const size = flake.size * (SPRITE_SIZE / 24);
+        context.save();
+        context.globalAlpha = flake.opacity;
+        context.translate(flake.x * width + progress * 20, -height * 0.1 + progress * height * 1.1);
+        context.rotate(progress * Math.PI * 2);
+        context.drawImage(sprite, -size / 2, -size / 2, size, size);
+        context.restore();
+      }
+
+      frameId = window.requestAnimationFrame(draw);
+    };
+
+    const updateVisibility = () => {
+      window.cancelAnimationFrame(frameId);
+      lastTime = null;
+      if (!document.hidden) frameId = window.requestAnimationFrame(draw);
+    };
+
+    resize();
+    updateVisibility();
+    window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', updateVisibility);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', updateVisibility);
+    };
+  }, [enabled]);
+
+  return enabled ? <canvas ref={canvasRef} className={styles.snowCanvas} aria-hidden="true" /> : null;
 }
